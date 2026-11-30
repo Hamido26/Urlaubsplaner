@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172b4d">
+  <meta name="description" content="Schichtplan – dein persönlicher Schichtkalender">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <title>Schichtplan by Hamido</title>
+  <style>
+    :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172033;background:#f4f6fa}
+    *{box-sizing:border-box} body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+    header{background:#172b4d;color:white;padding:18px 16px 16px}
+    header .brand{font-size:12px;opacity:.78;letter-spacing:.08em;text-transform:uppercase}
+    header h1{font-size:23px;margin:5px 0 0;font-weight:650}
+    main{max-width:760px;margin:auto;padding:14px}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 14px}
+    .toolbar h2{font-size:20px;margin:0;text-transform:capitalize}
+    button,select,input{font:inherit}
+    button{border:0;border-radius:12px;padding:10px 13px;background:#e5eaf2;color:#172b4d;font-weight:600}
+    button.primary{background:#2457a7;color:white}
+    .nav{display:flex;gap:7px}
+    .panel{background:white;border:1px solid #e6eaf0;border-radius:16px;padding:14px;margin-bottom:13px;box-shadow:0 2px 8px #14213d08}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    label{font-size:13px;color:#58657a;font-weight:600;display:block;margin-bottom:6px}
+    select,input{width:100%;border:1px solid #d8deea;border-radius:10px;padding:10px;background:white;color:#172033}
+    .field{flex:1;min-width:145px}
+    .week,.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+    .week div{text-align:center;color:#788397;font-size:11px;font-weight:700;padding:5px 0}
+    .day{min-height:84px;border:1px solid #e8ecf2;border-radius:10px;background:#fff;padding:6px 4px;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+    .day.empty{background:transparent;border-color:transparent}
+    .day.today{border:2px solid #2457a7;padding:5px 3px}
+    .date{font-size:12px;font-weight:700}
+    .shift{font-size:10px;line-height:1.15;color:#4b5c75;overflow-wrap:anywhere}
+    .entry{font-size:10px;font-weight:700;color:#2457a7;overflow-wrap:anywhere}
+    .holiday{color:#c0393a}
+    .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#68758a;margin-top:10px}
+    .legend span{display:flex;align-items:center;gap:5px}
+    .dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#2457a7}
+    .muted{color:#718096;font-size:12px;line-height:1.45}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    dialog{border:0;border-radius:18px;padding:18px;width:min(92vw,420px);box-shadow:0 20px 70px #0004}
+    dialog::backdrop{background:#10182788}
+    dialog h3{margin:0 0 14px}
+    .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .formgrid .wide{grid-column:1/-1}
+    .closebar{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+    @media(max-width:420px){main{padding:10px}.day{min-height:73px;padding:5px 3px}.shift,.entry{font-size:9px}.date{font-size:11px}.toolbar h2{font-size:18px}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">by Hamido · entwickelt mit M.J.</div>
+  <h1>Schichtplan</h1>
+</header>
+<main>
+  <section class="panel">
+    <div class="row">
+      <div class="field">
+        <label for="team">Meine Schicht</label>
+        <select id="team">
+          <option value="1">Schicht 1</option><option value="2">Schicht 2</option>
+          <option value="3">Schicht 3</option><option value="4">Schicht 4</option>
+          <option value="5">Schicht 5</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="view">Ansicht</label>
+        <select id="view"><option value="month">Monat</option><option value="year">Jahr</option></select>
+      </div>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="toolbar">
+      <button id="prev" aria-label="Vorheriger Monat">‹</button>
+      <h2 id="monthTitle"></h2>
+      <button id="next" aria-label="Nächster Monat">›</button>
+    </div>
+    <div class="week"><div>Mo</div><div>Di</div><div>Mi</div><div>Do</div><div>Fr</div><div>Sa</div><div>So</div></div>
+    <div class="calendar" id="calendar"></div>
+    <div class="legend">
+      <span><i class="dot"></i> Eigener Eintrag</span>
+      <span><i class="dot" style="background:#c0393a"></i> Feiertag</span>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="row"><strong>Einträge verwalten</strong><button class="primary" id="add">+ Eintrag</button></div>
+    <p class="muted">Einzelne Tage oder mehrere Tage auf einmal eintragen. Einträge bleiben auf diesem Gerät gespeichert.</p>
+    <div id="entrySummary" class="muted"></div>
+  </section>
+  <p class="muted" style="text-align:center">Erster funktionsfähiger Web-Prototyp · Daten bleiben zunächst lokal auf deinem Gerät.</p>
+</main>
+
+<dialog id="entryDialog">
+  <h3>Eintrag hinzufügen</h3>
+  <form id="entryForm">
+    <div class="formgrid">
+      <div class="wide"><label for="kind">Art des Eintrags</label><select id="kind"><option>Urlaub</option><option>Frei</option><option>Krank</option><option>Persönlich</option><option>Sonstiges</option></select></div>
+      <div><label for="from">Von</label><input id="from" type="date" required></div>
+      <div><label for="to">Bis</label><input id="to" type="date" required></div>
+      <div class="wide"><label for="code">Kurzzeichen (max. 2 Zeichen, optional)</label><input id="code" maxlength="2" placeholder="z. B. U"></div>
+    </div>
+    <div class="closebar"><button type="button" id="cancel">Abbrechen</button><button class="primary" type="submit">Speichern</button></div>
+  </form>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const monthNames = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const shiftNames = ['Frühschicht','Mittagschicht','Nachtschicht','Frei'];
+let shown = new Date(); shown = new Date(shown.getFullYear(), shown.getMonth(), 1);
+const todayKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parseKey = s => {const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const storageKey = 'hamido-schichtplan-entries-v1';
+let entries = JSON.parse(localStorage.getItem(storageKey)||'{}');
+const teamOffsets = {1:6,2:4,3:2,4:0,5:-2};
+// 27.07.2026: Schicht 5 beginnt mit Mittagschicht (Zyklusposition 2).
+const anchor = new Date(2026,6,27);
+function mod(n,m){return ((n%m)+m)%m}
+function shiftFor(date,team){
+  const days = Math.round((new Date(date.getFullYear(),date.getMonth(),date.getDate())-anchor)/86400000);
+  const position = mod(days + 2 + teamOffsets[team],10);
+  if(position<=1)return shiftNames[0];
+  if(position<=3)return shiftNames[1];
+  if(position<=5)return shiftNames[2];
+  return shiftNames[3];
+}
+function render(){
+  const team = Number($('team').value);
+  $('monthTitle').textContent = `${monthNames[shown.getMonth()]} ${shown.getFullYear()}`;
+  const grid=$('calendar'); grid.innerHTML='';
+  const first=new Date(shown.getFullYear(),shown.getMonth(),1);
+  const offset=(first.getDay()+6)%7;
+  const count=new Date(shown.getFullYear(),shown.getMonth()+1,0).getDate();
+  for(let i=0;i<offset;i++){const e=document.createElement('div');e.className='day empty';grid.append(e)}
+  for(let n=1;n<=count;n++){
+    const d=new Date(shown.getFullYear(),shown.getMonth(),n), key=todayKey(d);
+    const cell=document.createElement('button');cell.type='button';cell.className='day'+(key===todayKey(new Date())?' today':'');
+    cell.style.textAlign='left';cell.style.fontWeight='400';cell.style.padding='6px 4px';
+    const date=document.createElement('span');date.className='date';date.textContent=n;cell.append(date);
+    const sh=document.createElement('span');sh.className='shift';sh.textContent=shiftFor(d,team);cell.append(sh);
+    const dayEntries=entries[key]||[];
+    if(dayEntries.length){
+      const en=document.createElement('span');en.className='entry';en.textContent=dayEntries.length>1?`(${dayEntries.length})`:dayEntries[0].code||dayEntries[0].kind;cell.append(en);
+    }
+    cell.addEventListener('click',()=>openEntry(key));
+    grid.append(cell);
+  }
+  $('entrySummary').textContent = `${Object.values(entries).reduce((a,v)=>a+v.length,0)} gespeicherte Tageseinträge`;
+}
+function openEntry(key){
+  $('from').value=key; $('to').value=key; $('entryDialog').showModal();
+}
+$('add').onclick=()=>openEntry(todayKey(shown));
+$('cancel').onclick=()=>$('entryDialog').close();
+$('entryForm').onsubmit=e=>{
+  e.preventDefault();
+  const from=parseKey($('from').value),to=parseKey($('to').value);
+  if(to<from){alert('Das Bis-Datum darf nicht vor dem Von-Datum liegen.');return}
+  const kind=$('kind').value,code=$('code').value.trim().toUpperCase();
+  for(let d=new Date(from);d<=to;d.setDate(d.getDate()+1)){
+    const key=todayKey(d);entries[key]??=[];entries[key].push({kind,code});
+  }
+  localStorage.setItem(storageKey,JSON.stringify(entries));$('entryDialog').close();render();
+};
+$('prev').onclick=()=>{shown=new Date(shown.getFullYear(),shown.getMonth()-1,1);render()};
+$('next').onclick=()=>{shown=new Date(shown.getFullYear(),shown.getMonth()+1,1);render()};
+$('team').onchange=render;
+$('view').onchange=()=>{if($('view').value==='year'){alert('Die Jahresübersicht kommt im nächsten Ausbauschritt. Die Monatsansicht bleibt vorerst aktiv.');$('view').value='month'}};
+if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+render();
+</script>
+</body>
+</html>
