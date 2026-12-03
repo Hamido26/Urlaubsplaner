@@ -14,7 +14,10 @@ button,input,select{font:inherit}button{border:0;border-radius:9px;padding:10px 
 select,input{border:1px solid var(--line);border-radius:9px;padding:10px;background:white;color:var(--ink);width:100%}label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}.weekday{text-align:center;color:var(--muted);font-size:11px;padding:4px 0}
 .day{min-height:76px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:5px 3px;text-align:left;display:flex;flex-direction:column;gap:3px;overflow:hidden}
-.day.other{opacity:.3}.day.today{border:2px solid var(--g)}.num{font-weight:750;font-size:13px}.shift{font-size:10px;color:var(--g);background:var(--p);border-radius:4px;padding:2px;white-space:normal}.entrytag{font-size:10px;color:#76551c;background:#f8f0dc;border-radius:4px;padding:2px;overflow-wrap:anywhere}
+.day.other{opacity:.3}.day.today{border:2px solid var(--g)}.num{font-weight:750;font-size:13px}
+.num.public-holiday{color:#d21f2b}.num.ramadan{color:#eaa04a}.num.islamic-feast{color:#e87516}
+.shift{font-size:10px;font-weight:800;border-radius:4px;padding:2px;white-space:normal}
+.shift.frueh{color:#a94c00;background:#ffead8}.shift.mittag{color:#007f83;background:#d9f5f2}.shift.nacht{color:#153b78;background:#e1e9fa}.shift.frei{color:#8a6900;background:#fff2a8}.entrytag{font-size:10px;color:#76551c;background:#f8f0dc;border-radius:4px;padding:2px;overflow-wrap:anywhere}
 .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 9px}.wide{grid-column:1/-1}.entry{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:9px 0}.entry:last-child{border:0}.entry small{display:block;color:var(--muted);font-size:12px}.actions{display:flex;gap:5px;flex-shrink:0}.actions button{font-size:12px;padding:8px}.hidden{display:none!important}.hint{font-size:12px;color:var(--muted)}
 @media(max-width:480px){main{padding:9px}.panel{padding:10px}.day{min-height:68px}.shift,.entrytag{font-size:9px}.brand{font-size:14px}}
 </style></head>
@@ -51,6 +54,16 @@ const offsets={'Schicht 1':-6,'Schicht 2':-4,'Schicht 3':-2,'Schicht 4':0,'Schic
 function shiftFor(d){let anchor=date('2026-07-27'),delta=Math.round((d-anchor)/86400000),s4=((delta%10)+10)%10;
  let idx=((s4+offsets[$('shiftSelect').value])%10+10)%10;return cycle[idx]}
 function saveData(){localStorage.setItem('schichtplanData',JSON.stringify(store))}
+// Feste veröffentlichte islamische Termine laut NRW (BASS), 2026–2030.
+const ramadanfest={'2026':'2026-03-20','2027':'2027-03-09','2028':'2028-02-27','2029':'2029-02-15','2030':'2030-02-04'};
+const opferfest={'2026':'2026-05-27','2027':'2027-05-16','2028':'2028-05-05','2029':'2029-04-24','2030':'2030-04-13'};
+function addDays(s,n){let d=date(s);d.setDate(d.getDate()+n);return iso(d)}
+function easterSunday(y){let a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),month=Math.floor((h+l-7*m+114)/31),day=((h+l-7*m+114)%31)+1;return iso(new Date(y,month-1,day))}
+function publicHolidays(y){let easter=easterSunday(y);return new Set([`${y}-01-01`,addDays(easter,-2),easter,addDays(easter,1),`${y}-05-01`,addDays(easter,39),addDays(easter,50),`${y}-10-03`,`${y}-11-01`,`${y}-12-25`,`${y}-12-26`,addDays(easter,60)])}
+function holidayClass(key){let y=key.slice(0,4),year=Number(y),publicDays=publicHolidays(year);if(publicDays.has(key))return 'public-holiday';
+ let eid=ramadanfest[y],adha=opferfest[y];if(eid&&key>=eid&&key<=addDays(eid,2))return 'islamic-feast';if(adha&&key>=adha&&key<=addDays(adha,3))return 'islamic-feast';
+ if(eid){let start=addDays(eid,-30),end=addDays(eid,-1);if(key>=start&&key<=end)return 'ramadan'}return ''}
+function shiftClass(value){return {'Früh':'frueh','Mittag':'mittag','Nacht':'nacht','Frei':'frei'}[value]||''}
 function render(){
  $('monthTitle').textContent=shown.toLocaleDateString('de-DE',{month:'long',year:'numeric'});
  let cal=$('calendar');cal.innerHTML='';
@@ -58,8 +71,8 @@ function render(){
  let first=new Date(shown.getFullYear(),shown.getMonth(),1),offset=(first.getDay()+6)%7,start=new Date(first);start.setDate(1-offset);
  for(let i=0;i<42;i++){let d=new Date(start);d.setDate(start.getDate()+i);let key=iso(d),items=store.entries.filter(e=>e.from<=key&&e.to>=key);
   let b=document.createElement('button');b.type='button';b.className='day'+(d.getMonth()!==shown.getMonth()?' other':'')+(key===iso(today)?' today':'');
-  let n=document.createElement('span');n.className='num';n.textContent=d.getDate();b.append(n);
-  let sh=document.createElement('span');sh.className='shift';sh.textContent=shiftFor(d);b.append(sh);
+  let n=document.createElement('span');n.className='num '+holidayClass(key);n.textContent=d.getDate();b.append(n);
+  let shift=shiftFor(d),sh=document.createElement('span');sh.className='shift '+shiftClass(shift);sh.textContent=shift;b.append(sh);
   if(items.length){let t=document.createElement('span');t.className='entrytag';t.textContent=items.length>1?`(${items.length})`:items[0].code;b.append(t)}
   b.onclick=()=>{$('from').value=key;$('to').value=key;let detail=items.map(e=>`${e.code}${e.note?' – '+e.note:''}`).join('\n');if(detail)alert(`${fmt(key)}\n${detail}`);else $('code').focus()};cal.append(b)
  }
