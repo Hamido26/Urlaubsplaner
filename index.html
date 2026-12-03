@@ -61,8 +61,9 @@ function addDays(s,n){let d=date(s);d.setDate(d.getDate()+n);return iso(d)}
 function easterSunday(y){let a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),month=Math.floor((h+l-7*m+114)/31),day=((h+l-7*m+114)%31)+1;return iso(new Date(y,month-1,day))}
 function publicHolidays(y){let easter=easterSunday(y);return new Set([`${y}-01-01`,addDays(easter,-2),easter,addDays(easter,1),`${y}-05-01`,addDays(easter,39),addDays(easter,50),`${y}-10-03`,`${y}-11-01`,`${y}-12-25`,`${y}-12-26`,addDays(easter,60)])}
 function holidayClass(key){let y=key.slice(0,4),year=Number(y),publicDays=publicHolidays(year);if(publicDays.has(key))return 'public-holiday';
- let eid=ramadanfest[y],adha=opferfest[y];if(eid&&key>=eid&&key<=addDays(eid,2))return 'islamic-feast';if(adha&&key>=adha&&key<=addDays(adha,3))return 'islamic-feast';
+ let eid=ramadanfest[y],adha=opferfest[y];if(eid&&key>=eid&&key<=addDays(eid,2))return 'zuckerfest';if(adha&&key>=adha&&key<=addDays(adha,3))return 'opferfest';
  if(eid){let start=addDays(eid,-30),end=addDays(eid,-1);if(key>=start&&key<=end)return 'ramadan'}return ''}
+function holidaySymbol(cls){return cls==='ramadan'?'🌙':cls==='zuckerfest'?'🎁':cls==='opferfest'?'🐑':''}
 function shiftClass(value){return {'Früh':'frueh','Mittag':'mittag','Nacht':'nacht','Frei':'frei'}[value]||''}
 function render(){
  $('monthTitle').textContent=shown.toLocaleDateString('de-DE',{month:'long',year:'numeric'});
@@ -71,7 +72,7 @@ function render(){
  let first=new Date(shown.getFullYear(),shown.getMonth(),1),offset=(first.getDay()+6)%7,start=new Date(first);start.setDate(1-offset);
  for(let i=0;i<42;i++){let d=new Date(start);d.setDate(start.getDate()+i);let key=iso(d),items=store.entries.filter(e=>e.from<=key&&e.to>=key);
   let b=document.createElement('button');b.type='button';b.className='day'+(d.getMonth()!==shown.getMonth()?' other':'')+(key===iso(today)?' today':'');
-  let n=document.createElement('span');n.className='num '+holidayClass(key);n.textContent=d.getDate();b.append(n);
+  let hc=holidayClass(key);let n=document.createElement('span');n.className='num '+hc;n.textContent=d.getDate();b.append(n);let symbol=holidaySymbol(hc);if(symbol){let mark=document.createElement('span');mark.className='holiday-symbol '+hc;mark.textContent=symbol;b.append(mark)}
   let shift=shiftFor(d),sh=document.createElement('span');sh.className='shift '+shiftClass(shift);sh.textContent=shift;b.append(sh);
   if(items.length){let t=document.createElement('span');t.className='entrytag';t.textContent=items.length>1?`(${items.length})`:items[0].code;b.append(t)}
   b.onclick=()=>{$('from').value=key;$('to').value=key;let detail=items.map(e=>`${e.code}${e.note?' – '+e.note:''}`).join('\n');if(detail)alert(`${fmt(key)}\n${detail}`);else $('code').focus()};cal.append(b)
