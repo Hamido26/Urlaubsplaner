@@ -120,7 +120,7 @@ $('save').onclick=()=>{let from=$('from').value,to=$('to').value,code=$('code').
 $('cancel').onclick=()=>resetForm();
 $('prev').onclick=()=>{if(yearMode)shown.setFullYear(shown.getFullYear()-1);else shown.setMonth(shown.getMonth()-1);render()};$('next').onclick=()=>{if(yearMode)shown.setFullYear(shown.getFullYear()+1);else shown.setMonth(shown.getMonth()+1);render()};$('viewToggle').onclick=()=>{yearMode=!yearMode;render()};
 $('shiftSelect').value=store.shift||'Schicht 4';$('shiftSelect').onchange=()=>{store.shift=$('shiftSelect').value;saveData();render()};
-$('exportBackup').onclick=()=>{
+$('exportBackup').onclick=async()=>{
  try{
   const backup={format:'schichtplan-backup',version:1,exportedAt:new Date().toISOString(),data:store};
   const filename='Schichtplan-Sicherung-'+iso(new Date())+'.json';
@@ -157,5 +157,5 @@ $('backupFile').onchange=async()=>{
  finally{$('backupFile').value='';}
 };
 $('from').value=iso(today);$('to').value=iso(today);render();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=14').catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=15').catch(()=>{});
 </script></body></html>
