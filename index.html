@@ -123,11 +123,21 @@ $('shiftSelect').value=store.shift||'Schicht 4';$('shiftSelect').onchange=()=>{s
 $('exportBackup').onclick=()=>{
  try{
   const backup={format:'schichtplan-backup',version:1,exportedAt:new Date().toISOString(),data:store};
+  const filename='Schichtplan-Sicherung-'+iso(new Date())+'.json';
   const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
-  const url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='Schichtplan-Sicherung-'+iso(new Date())+'.json';
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  $('backupMsg').textContent='Sicherung wurde erstellt. Bitte die Datei an einem sicheren Ort aufbewahren.';
+  const file=new File([blob],filename,{type:'application/json'});
+  // Auf iPhone/iPad die Sicherung ausdrücklich als Datei teilen, damit
+  // im iOS-Menü ein Speicherziel wie „In Dateien sichern“ angeboten wird.
+  if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:'Schichtplan-Sicherung'});
+   $('backupMsg').textContent='Bitte im Teilen-Menü „In Dateien sichern“ auswählen.';
+  }else{
+   const url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download=filename;a.target='_blank';
+   document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   $('backupMsg').textContent='Sicherung wurde erstellt. Bitte die Datei in Downloads oder an einem sicheren Ort speichern.';
+  }
  }catch(err){$('backupMsg').textContent='Sicherung konnte nicht erstellt werden.';}
 };
 $('chooseBackup').onclick=()=>$('backupFile').click();
@@ -147,5 +157,5 @@ $('backupFile').onchange=async()=>{
  finally{$('backupFile').value='';}
 };
 $('from').value=iso(today);$('to').value=iso(today);render();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=13').catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=14').catch(()=>{});
 </script></body></html>
