@@ -58,7 +58,7 @@ select,input{border:1px solid var(--line);border-radius:9px;padding:10px;backgro
  <div class="row" style="justify-content:flex-start;margin-top:10px">
   <button id="exportBackup">Sicherung herunterladen</button>
   <button class="alt" id="chooseBackup">Sicherung wiederherstellen</button>
-  <input id="backupFile" type="file" accept=".json,application/json" class="hidden">
+  <input id="backupFile" type="file" accept=".json,application/json,*/*" class="hidden">
  </div>
  <p class="hint" id="backupMsg" aria-live="polite"></p>
 </section>
@@ -134,7 +134,8 @@ $('chooseBackup').onclick=()=>$('backupFile').click();
 $('backupFile').onchange=async()=>{
  const file=$('backupFile').files&&$('backupFile').files[0];if(!file)return;
  try{
-  const parsed=JSON.parse(await file.text());
+  const raw=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Datei konnte nicht gelesen werden'));reader.readAsText(file);});
+  const parsed=JSON.parse(raw.replace(/^\uFEFF/,''));
   const incoming=parsed&&parsed.format==='schichtplan-backup'?parsed.data:parsed;
   const validShifts=['Schicht 1','Schicht 2','Schicht 3','Schicht 4','Schicht 5'];
   const valid= incoming&&typeof incoming==='object'&&Array.isArray(incoming.entries)&&validShifts.includes(incoming.shift||'Schicht 4')&&incoming.entries.every(e=>e&&typeof e.from==='string'&&typeof e.to==='string'&&e.from<=e.to&&/^\d{4}-\d{2}-\d{2}$/.test(e.from)&&/^\d{4}-\d{2}-\d{2}$/.test(e.to)&&typeof e.code==='string');
@@ -146,5 +147,5 @@ $('backupFile').onchange=async()=>{
  finally{$('backupFile').value='';}
 };
 $('from').value=iso(today);$('to').value=iso(today);render();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=12').catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=13').catch(()=>{});
 </script></body></html>
