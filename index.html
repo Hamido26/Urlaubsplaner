@@ -2,27 +2,27 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#244b3b"><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.webmanifest">
 <title>Schichtplan – by Hamido</title>
 <style>
-:root{--g:#244b3b;--p:#e8f0eb;--bg:#f5f7f5;--line:#dfe7e1;--ink:#1e2923;--muted:#69766e}
+:root{--g:#0878df;--p:#eaf3ff;--bg:#f6f7f9;--line:#dfe3e9;--ink:#111820;--muted:#69727e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{background:var(--g);color:#fff;padding:19px 16px 17px;text-align:center}h1{font-size:23px;margin:0 0 7px}.brand{font-size:15px;font-weight:750;letter-spacing:.25px;background:#ffffff20;border:1px solid #ffffff55;border-radius:20px;display:inline-block;padding:7px 13px}
+header{background:#fff;color:#080b0f;padding:14px 16px;display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:1px solid var(--line)}.appicon{width:72px;height:72px;border-radius:17px;object-fit:cover;background:#000}.headtext{text-align:left}h1{font-size:25px;margin:0 0 3px;font-weight:800}.brand{font-size:14px;font-weight:650;color:#242b33;display:block;padding:0}
 main{max-width:850px;margin:auto;padding:12px}.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:13px;margin-bottom:12px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.month{font-weight:750;font-size:20px;text-align:center;flex:1}
-button,input,select{font:inherit}button{border:0;border-radius:9px;padding:10px 12px;background:var(--g);color:white}button.alt{background:var(--p);color:var(--g)}button.delete{background:#f8eaea;color:#a33}
+button,input,select{font:inherit}button{border:0;border-radius:9px;padding:10px 12px;background:var(--g);color:white}button.alt{background:#eaf3ff;color:#0878df}button.delete{background:#f8eaea;color:#a33}
 select,input{border:1px solid var(--line);border-radius:9px;padding:10px;background:white;color:var(--ink);width:100%}label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}
-.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}.weekday{text-align:center;color:var(--muted);font-size:11px;padding:4px 0}
-.day{min-height:76px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:5px 3px;text-align:left;display:flex;flex-direction:column;gap:3px;overflow:hidden}
-.day.other{opacity:.3}.day.today{border:2px solid var(--g)}.num{font-weight:750;font-size:13px}
-.num.public-holiday,.num.public-opferfest{color:#d21f2b}.num.ramadan{color:#000000}.num.zuckerfest,.num.opferfest{color:#087a43}.holiday-symbol{font-size:17px;line-height:1.1;display:block;min-height:18px}
-.shift{font-size:10px;font-weight:800;border-radius:4px;padding:2px;white-space:normal}
-.shift.frueh{color:#713000;background:#ffb15c}.shift.mittag{color:#005d60;background:#69ded5}.shift.nacht{color:#ffffff;background:#173d82}.shift.frei{color:#594400;background:#ffdf45}.entrytag{font-size:10px;color:#76551c;background:#f8f0dc;border-radius:4px;padding:2px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:12px}.weekday{text-align:center;color:#5c6570;font-size:12px;font-weight:750;padding:7px 0;background:#f0f2f5;border-radius:5px}
+.day{min-height:82px;border:1px solid #dfe3e9;border-radius:7px;background:#fff;color:#080b0f;padding:5px 3px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;overflow:hidden}.day.tone-frueh{background:#ffe0bd}.day.tone-mittag{background:#baf3ef}.day.tone-nacht{background:#d7e8ff}.day.tone-frei{background:#fff0a0}.day.holiday-green{background:#dff8e4}.day.publicday{background:#fff}
+.day.other{opacity:.3}.day.today{border:2px solid var(--g)}.num{font-weight:800;font-size:16px;color:#080b0f}.num.public-holiday,.num.public-opferfest{color:#d21f2b}.num.ramadan,.num.opferfest{color:#000}.num.zuckerfest{color:#087a43}
+.holiday-symbol{font-size:17px;line-height:1.1;display:block;min-height:18px}
+.shift{font-size:11px;font-weight:850;border-radius:4px;padding:2px;white-space:normal;color:#101820;background:transparent}
+.shift.frueh{color:#713000}.shift.mittag{color:#005d60}.shift.nacht{color:#173d82}.shift.frei{color:#594400}.entrytag{font-size:10px;color:#76551c;background:#f8f0dc;border-radius:4px;padding:2px;overflow-wrap:anywhere}
 .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 9px}.wide{grid-column:1/-1}.entry{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:9px 0}.entry:last-child{border:0}.entry small{display:block;color:var(--muted);font-size:12px}.actions{display:flex;gap:5px;flex-shrink:0}.actions button{font-size:12px;padding:8px}.hidden{display:none!important}.hint{font-size:12px;color:var(--muted)}
-@media(max-width:480px){main{padding:9px}.panel{padding:10px}.day{min-height:68px}.shift,.entrytag{font-size:9px}.brand{font-size:14px}}
+@media(max-width:480px){main{padding:9px}.panel{padding:10px}.day{min-height:68px}.shift,.entrytag{font-size:9px}.brand{font-size:12px}.appicon{width:58px;height:58px}h1{font-size:22px}}
 </style></head>
 <body>
-<header><h1>Schichtplan</h1><div class="brand">by Hamido – entwickelt mit M.J.</div></header>
+<header><img class="appicon" src="icon.png" alt="Weißer Drache auf schwarzem Grund"><div class="headtext"><h1>Schichtplan</h1><div class="brand">by Hamido · entwickelt mit M.J.</div></div></header>
 <main>
 <section class="panel">
  <div class="row"><button class="alt" id="prev">‹</button><div class="month" id="monthTitle"></div><button class="alt" id="next">›</button></div>
@@ -75,8 +75,8 @@ function render(){
  let first=new Date(shown.getFullYear(),shown.getMonth(),1),offset=(first.getDay()+6)%7,start=new Date(first);start.setDate(1-offset);
  for(let i=0;i<42;i++){let d=new Date(start);d.setDate(start.getDate()+i);let key=iso(d),items=store.entries.filter(e=>e.from<=key&&e.to>=key);
   let b=document.createElement('button');b.type='button';b.className='day'+(d.getMonth()!==shown.getMonth()?' other':'')+(key===iso(today)?' today':'');
-  let hc=holidayClass(key);let n=document.createElement('span');n.className='num '+hc;n.textContent=d.getDate();b.append(n);let symbol=holidaySymbol(hc);if(symbol){let mark=document.createElement('span');mark.className='holiday-symbol '+hc;mark.textContent=symbol;b.append(mark)}
-  let shift=shiftFor(d),sh=document.createElement('span');sh.className='shift '+shiftClass(shift);sh.textContent=shift;b.append(sh);
+  let hc=holidayClass(key);if(hc==='ramadan'||hc==='zuckerfest'||hc==='opferfest'||hc==='public-opferfest')b.classList.add('holiday-green');if(hc==='public-holiday'||hc==='public-opferfest')b.classList.add('publicday');let n=document.createElement('span');n.className='num '+hc;n.textContent=d.getDate();b.append(n);let symbol=holidaySymbol(hc);if(symbol){let mark=document.createElement('span');mark.className='holiday-symbol '+hc;mark.textContent=symbol;b.append(mark)}
+  let shift=shiftFor(d);b.classList.add('tone-'+shiftClass(shift));let sh=document.createElement('span');sh.className='shift '+shiftClass(shift);sh.textContent=shift;b.append(sh);
   if(items.length){let t=document.createElement('span');t.className='entrytag';t.textContent=items.length>1?`(${items.length})`:items[0].code;b.append(t)}
   b.onclick=()=>{$('from').value=key;$('to').value=key;let detail=items.map(e=>`${e.code}${e.note?' – '+e.note:''}`).join('\n');if(detail)alert(`${fmt(key)}\n${detail}`);else $('code').focus()};cal.append(b)
  }
