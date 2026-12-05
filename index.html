@@ -19,6 +19,7 @@ select,input{border:1px solid var(--line);border-radius:9px;padding:10px;backgro
 .shift{font-size:11px;font-weight:850;border-radius:4px;padding:2px;white-space:normal;color:#101820;background:transparent}
 .shift.frueh{color:#713000}.shift.mittag{color:#005d60}.shift.nacht{color:#173d82}.shift.frei{color:#594400}.entrytag{font-size:10px;color:#76551c;background:#f8f0dc;border-radius:4px;padding:2px;overflow-wrap:anywhere}
 .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 9px}.wide{grid-column:1/-1}.entry{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:9px 0}.entry:last-child{border:0}.entry small{display:block;color:var(--muted);font-size:12px}.actions{display:flex;gap:5px;flex-shrink:0}.actions button{font-size:12px;padding:8px}.hidden{display:none!important}.hint{font-size:12px;color:var(--muted)}
+.year-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.mini-month{border:1px solid var(--line);border-radius:10px;padding:7px;min-width:0}.mini-title{font-size:13px;font-weight:800;text-align:center;margin:0 0 5px}.mini-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.mini-week{font-size:9px;text-align:center;color:var(--muted);font-weight:750}.mini-day{min-width:0;border-radius:3px;text-align:center;font-size:10px;padding:3px 0;background:#f4f6f8;color:#111;line-height:1.15}.mini-day.tone-frueh{background:#ffe0bd}.mini-day.tone-mittag{background:#baf3ef}.mini-day.tone-nacht{background:#d7e8ff}.mini-day.tone-frei{background:#fff0a0}.mini-day.holiday-green{background:#dff8e4}.mini-day.publicday{background:#fff}.mini-day.empty{background:transparent}.mini-day .mini-symbol{display:block;font-size:8px}.mini-day.public-holiday,.mini-day.public-opferfest{color:#d21f2b;font-weight:900}.mini-day.opferfest,.mini-day.ramadan{color:#000}.mini-day.zuckerfest{color:#087a43}@media(max-width:600px){.year-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.mini-month{padding:5px}.mini-day{font-size:9px;padding:3px 0}}
 .legend{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.legend-item{display:flex;align-items:center;gap:6px;background:#f4f6f8;border:1px solid var(--line);border-radius:20px;padding:6px 9px;font-size:12px;font-weight:650}.swatch{width:12px;height:12px;border-radius:4px;display:inline-block;flex:none}.stats{display:flex;gap:10px;margin-top:10px}.stat{flex:1;border-radius:12px;padding:11px 12px;background:#f3f5f7}.stat strong{display:block;font-size:24px;line-height:1.2}.stat span{font-size:12px;font-weight:750}.stat.tu{background:#e2f6e8;color:#147a38}.stat.azv{background:#e2efff;color:#1262b2}
 @media(max-width:480px){main{padding:9px}.panel{padding:10px}.day{min-height:68px}.shift,.entrytag{font-size:9px}.brand{font-size:12px}.appicon{width:58px;height:58px}h1{font-size:22px}}
 </style></head>
@@ -26,9 +27,9 @@ select,input{border:1px solid var(--line);border-radius:9px;padding:10px;backgro
 <header><img class="appicon" src="icon.png" alt="Weißer Drache auf schwarzem Grund"><div class="headtext"><h1>Schichtplan</h1><div class="brand">by Hamido · entwickelt mit M.J.</div></div></header>
 <main>
 <section class="panel">
- <div class="row"><button class="alt" id="prev">‹</button><div class="month" id="monthTitle"></div><button class="alt" id="next">›</button></div>
+ <div class="row"><button class="alt" id="prev">‹</button><div class="month" id="monthTitle"></div><button class="alt" id="next">›</button><button id="viewToggle" type="button">Jahresübersicht</button></div>
  <label for="shiftSelect">Meine Schicht</label><select id="shiftSelect"><option>Schicht 1</option><option>Schicht 2</option><option>Schicht 3</option><option>Schicht 4</option><option>Schicht 5</option></select>
- <div class="grid" id="calendar"></div>
+ <div class="grid" id="calendar"></div><div class="year-grid hidden" id="yearView"></div>
  <p class="hint">Tag antippen, um Einträge für diesen Tag anzusehen oder hinzuzufügen.</p>
  <div class="legend" aria-label="Legende">
   <span class="legend-item"><i class="swatch" style="background:#ffe0bd"></i>Frühschicht</span><span class="legend-item"><i class="swatch" style="background:#baf3ef"></i>Mittagschicht</span><span class="legend-item"><i class="swatch" style="background:#d7e8ff"></i>Nachtschicht</span><span class="legend-item"><i class="swatch" style="background:#fff0a0"></i>Frei</span>
@@ -56,7 +57,7 @@ const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0');
 const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const date=s=>new Date(s+'T12:00:00'), fmt=s=>date(s).toLocaleDateString('de-DE');
 const today=new Date();let shown=new Date(today.getFullYear(),today.getMonth(),1),editing=null;
-let store=JSON.parse(localStorage.getItem('schichtplanData')||'{"shift":"Schicht 4","entries":[]}');
+let store=JSON.parse(localStorage.getItem('schichtplanData')||'{"shift":"Schicht 4","entries":[]}');let yearMode=false;
 const cycle=['Früh','Früh','Mittag','Mittag','Nacht','Nacht','Frei','Frei','Frei','Frei'];
 // Referenz: 27.07.2026 ist Schicht 5, erster Mittagschicht-Tag.
 // Daraus folgt für Schicht 4 an diesem Tag Zyklusposition 0.
@@ -82,17 +83,16 @@ function isVacation(e){return String(e.code||'').toUpperCase()==='U'||/urlaub/i.
 function isAzv(e){return String(e.code||'').toUpperCase()==='AZ'||/azv/i.test(String(e.note||''))}
 function countTakenDays(test, start, end){let total=0;for(const e of store.entries){if(!test(e))continue;let a=e.from>start?e.from:start,b=e.to<end?e.to:end;if(b<a)continue;for(let d=date(a);iso(d)<=b;d.setDate(d.getDate()+1)){if(shiftFor(d)!=='Frei')total++}}return total}
 function renderStats(){let y=today.getFullYear(),todayKey=iso(today),monthStart=`${y}-${pad(today.getMonth()+1)}-01`;let yearStart=`${y}-01-01`;$('tuCount').textContent=countTakenDays(isVacation,yearStart,todayKey);$('azvCount').textContent=countTakenDays(isAzv,monthStart,todayKey)}
+function renderYear(){let root=$('yearView');root.innerHTML='';let y=shown.getFullYear();const weekdays=['M','D','M','D','F','S','S'];
+ for(let m=0;m<12;m++){let card=document.createElement('div');card.className='mini-month';let title=document.createElement('div');title.className='mini-title';title.textContent=new Date(y,m,1).toLocaleDateString('de-DE',{month:'long'});card.append(title);let grid=document.createElement('div');grid.className='mini-grid';weekdays.forEach(w=>{let x=document.createElement('div');x.className='mini-week';x.textContent=w;grid.append(x)});let first=new Date(y,m,1),offset=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();for(let i=0;i<offset;i++){let x=document.createElement('div');x.className='mini-day empty';grid.append(x)}for(let day=1;day<=days;day++){let d=new Date(y,m,day),key=iso(d),hc=holidayClass(key),shift=shiftFor(d),items=store.entries.filter(e=>e.from<=key&&e.to>=key);let x=document.createElement('div');x.className='mini-day tone-'+shiftClass(shift)+' '+hc;if(['ramadan','zuckerfest','opferfest','public-opferfest'].includes(hc))x.classList.add('holiday-green');if(['public-holiday','public-opferfest'].includes(hc))x.classList.add('publicday');x.textContent=day;if(holidaySymbol(hc)){let sym=document.createElement('span');sym.className='mini-symbol';sym.textContent=holidaySymbol(hc);x.append(sym)}if(items.length){x.title=items.map(e=>e.code+(e.note?' – '+e.note:'')).join(', ');x.style.outline='1px solid #6b7280'}grid.append(x)}card.append(grid);card.onclick=()=>{shown=new Date(y,m,1);yearMode=false;render()};root.append(card)} }
 function render(){
- $('monthTitle').textContent=shown.toLocaleDateString('de-DE',{month:'long',year:'numeric'});
- let cal=$('calendar');cal.innerHTML='';
+ $('monthTitle').textContent=yearMode?String(shown.getFullYear()):shown.toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+ $('calendar').classList.toggle('hidden',yearMode);$('yearView').classList.toggle('hidden',!yearMode);$('viewToggle').textContent=yearMode?'Monatsansicht':'Jahresübersicht';$('shiftSelect').parentElement?.classList?.toggle?.('hidden',false);
+ if(yearMode){renderYear()}else{let cal=$('calendar');cal.innerHTML='';
  ['Mo','Di','Mi','Do','Fr','Sa','So'].forEach(w=>{let e=document.createElement('div');e.className='weekday';e.textContent=w;cal.append(e)});
  let first=new Date(shown.getFullYear(),shown.getMonth(),1),offset=(first.getDay()+6)%7,start=new Date(first);start.setDate(1-offset);
  for(let i=0;i<42;i++){let d=new Date(start);d.setDate(start.getDate()+i);let key=iso(d),items=store.entries.filter(e=>e.from<=key&&e.to>=key);
-  let b=document.createElement('button');b.type='button';b.className='day'+(d.getMonth()!==shown.getMonth()?' other':'')+(key===iso(today)?' today':'');
-  let hc=holidayClass(key);if(hc==='ramadan'||hc==='zuckerfest'||hc==='opferfest'||hc==='public-opferfest')b.classList.add('holiday-green');if(hc==='public-holiday'||hc==='public-opferfest')b.classList.add('publicday');let n=document.createElement('span');n.className='num '+hc;n.textContent=d.getDate();b.append(n);let symbol=holidaySymbol(hc);if(symbol){let mark=document.createElement('span');mark.className='holiday-symbol '+hc;mark.textContent=symbol;b.append(mark)}
-  let shift=shiftFor(d);b.classList.add('tone-'+shiftClass(shift));let sh=document.createElement('span');sh.className='shift '+shiftClass(shift);sh.textContent=shift;b.append(sh);
-  if(items.length){let t=document.createElement('span');t.className='entrytag';t.textContent=items.length>1?`(${items.length})`:items[0].code;b.append(t)}
-  b.onclick=()=>{$('from').value=key;$('to').value=key;let detail=items.map(e=>`${e.code}${e.note?' – '+e.note:''}`).join('\n');if(detail)alert(`${fmt(key)}\n${detail}`);else $('code').focus()};cal.append(b)
+  let b=document.createElement('button');b.type='button';b.className='day'+(d.getMonth()!==shown.getMonth()?' other':'')+(key===iso(today)?' today':'');let hc=holidayClass(key);if(['ramadan','zuckerfest','opferfest','public-opferfest'].includes(hc))b.classList.add('holiday-green');if(['public-holiday','public-opferfest'].includes(hc))b.classList.add('publicday');let n=document.createElement('span');n.className='num '+hc;n.textContent=d.getDate();b.append(n);let symbol=holidaySymbol(hc);if(symbol){let mark=document.createElement('span');mark.className='holiday-symbol '+hc;mark.textContent=symbol;b.append(mark)}let shift=shiftFor(d);b.classList.add('tone-'+shiftClass(shift));let sh=document.createElement('span');sh.className='shift '+shiftClass(shift);sh.textContent=shift;b.append(sh);if(items.length){let t=document.createElement('span');t.className='entrytag';t.textContent=items.length>1?`(${items.length})`:items[0].code;b.append(t)}b.onclick=()=>{$('from').value=key;$('to').value=key;let detail=items.map(e=>`${e.code}${e.note?' – '+e.note:''}`).join('\n');if(detail)alert(`${fmt(key)}\n${detail}`);else $('code').focus()};cal.append(b)}
  }
  renderEntries();renderStats()
 }
@@ -106,8 +106,8 @@ function resetForm(){editing=null;$('formTitle').textContent='Eintrag hinzufüge
 $('save').onclick=()=>{let from=$('from').value,to=$('to').value,code=$('code').value.trim().slice(0,2).toUpperCase();if(!from||!to||to<from||!code){$('msg').textContent='Bitte Zeitraum und Kürzel eingeben.';return}
  let item={id:editing||Date.now(),from,to,code,note:$('note').value.trim()};if(editing){store.entries=store.entries.map(e=>e.id===editing?item:e)}else store.entries.push(item);saveData();$('msg').textContent='Gespeichert.';resetForm();render()};
 $('cancel').onclick=()=>resetForm();
-$('prev').onclick=()=>{shown.setMonth(shown.getMonth()-1);render()};$('next').onclick=()=>{shown.setMonth(shown.getMonth()+1);render()};
+$('prev').onclick=()=>{if(yearMode)shown.setFullYear(shown.getFullYear()-1);else shown.setMonth(shown.getMonth()-1);render()};$('next').onclick=()=>{if(yearMode)shown.setFullYear(shown.getFullYear()+1);else shown.setMonth(shown.getMonth()+1);render()};$('viewToggle').onclick=()=>{yearMode=!yearMode;render()};
 $('shiftSelect').value=store.shift||'Schicht 4';$('shiftSelect').onchange=()=>{store.shift=$('shiftSelect').value;saveData();render()};
 $('from').value=iso(today);$('to').value=iso(today);render();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=8').catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=9').catch(()=>{});
 </script></body></html>
