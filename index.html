@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-v12.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <title>Schichtplan – by Hamido</title>
 <style>
 :root{--g:#0878df;--p:#eaf3ff;--bg:#f6f7f9;--line:#dfe3e9;--ink:#111820;--muted:#69727e}
@@ -51,6 +51,16 @@ select,input{border:1px solid var(--line);border-radius:9px;padding:10px;backgro
   <div><label>Beschreibung (optional)</label><input id="note" maxlength="60" placeholder="Urlaub"></div>
  </div>
  <div class="row" style="margin-top:11px;justify-content:flex-start"><button id="save">Speichern</button><button class="alt hidden" id="cancel">Abbrechen</button><span class="hint" id="msg"></span></div>
+</section>
+<section class="panel">
+ <h3 style="margin:0 0 6px">Datensicherung</h3>
+ <p class="hint">Speichere regelmäßig eine Sicherungsdatei auf deinem Gerät. Nach dem Löschen der Browserdaten kannst du sie hier wieder importieren.</p>
+ <div class="row" style="justify-content:flex-start;margin-top:10px">
+  <button id="exportBackup">Sicherung herunterladen</button>
+  <button class="alt" id="chooseBackup">Sicherung wiederherstellen</button>
+  <input id="backupFile" type="file" accept=".json,application/json" class="hidden">
+ </div>
+ <p class="hint" id="backupMsg" aria-live="polite"></p>
 </section>
 <section class="panel"><div class="row"><h3 style="margin:0">Meine Einträge</h3><span class="hint">Bearbeiten oder löschen</span></div><div id="entries"></div></section>
 </main>
@@ -110,6 +120,31 @@ $('save').onclick=()=>{let from=$('from').value,to=$('to').value,code=$('code').
 $('cancel').onclick=()=>resetForm();
 $('prev').onclick=()=>{if(yearMode)shown.setFullYear(shown.getFullYear()-1);else shown.setMonth(shown.getMonth()-1);render()};$('next').onclick=()=>{if(yearMode)shown.setFullYear(shown.getFullYear()+1);else shown.setMonth(shown.getMonth()+1);render()};$('viewToggle').onclick=()=>{yearMode=!yearMode;render()};
 $('shiftSelect').value=store.shift||'Schicht 4';$('shiftSelect').onchange=()=>{store.shift=$('shiftSelect').value;saveData();render()};
+$('exportBackup').onclick=()=>{
+ try{
+  const backup={format:'schichtplan-backup',version:1,exportedAt:new Date().toISOString(),data:store};
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='Schichtplan-Sicherung-'+iso(new Date())+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $('backupMsg').textContent='Sicherung wurde erstellt. Bitte die Datei an einem sicheren Ort aufbewahren.';
+ }catch(err){$('backupMsg').textContent='Sicherung konnte nicht erstellt werden.';}
+};
+$('chooseBackup').onclick=()=>$('backupFile').click();
+$('backupFile').onchange=async()=>{
+ const file=$('backupFile').files&&$('backupFile').files[0];if(!file)return;
+ try{
+  const parsed=JSON.parse(await file.text());
+  const incoming=parsed&&parsed.format==='schichtplan-backup'?parsed.data:parsed;
+  const validShifts=['Schicht 1','Schicht 2','Schicht 3','Schicht 4','Schicht 5'];
+  const valid= incoming&&typeof incoming==='object'&&Array.isArray(incoming.entries)&&validShifts.includes(incoming.shift||'Schicht 4')&&incoming.entries.every(e=>e&&typeof e.from==='string'&&typeof e.to==='string'&&e.from<=e.to&&/^\d{4}-\d{2}-\d{2}$/.test(e.from)&&/^\d{4}-\d{2}-\d{2}$/.test(e.to)&&typeof e.code==='string');
+  if(!valid)throw new Error('Ungültige Sicherungsdatei');
+  if(!confirm('Die aktuellen Eintragungen werden durch die Sicherung ersetzt. Möchtest du fortfahren?'))return;
+  store={shift:incoming.shift||'Schicht 4',entries:incoming.entries};saveData();render();
+  $('backupMsg').textContent='Sicherung erfolgreich wiederhergestellt.';
+ }catch(err){$('backupMsg').textContent='Datei konnte nicht gelesen werden. Bitte eine gültige Schichtplan-Sicherung auswählen.';}
+ finally{$('backupFile').value='';}
+};
 $('from').value=iso(today);$('to').value=iso(today);render();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=9').catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=12').catch(()=>{});
 </script></body></html>
