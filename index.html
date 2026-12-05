@@ -57,8 +57,8 @@ select,input{border:1px solid var(--line);border-radius:9px;padding:10px;backgro
  <p class="hint">Speichere regelmäßig eine Sicherungsdatei auf deinem Gerät. Nach dem Löschen der Browserdaten kannst du sie hier wieder importieren.</p>
  <div class="row" style="justify-content:flex-start;margin-top:10px">
   <button id="exportBackup">Sicherung herunterladen</button>
-  <button class="alt" id="chooseBackup">Sicherung wiederherstellen</button>
-  <input id="backupFile" type="file" accept=".json,application/json,*/*" class="hidden">
+  <label for="backupFile" style="margin:0 0 5px">Sicherungsdatei auswählen</label>
+  <input id="backupFile" type="file" accept=".json,application/json">
  </div>
  <p class="hint" id="backupMsg" aria-live="polite"></p>
 </section>
@@ -140,7 +140,6 @@ $('exportBackup').onclick=async()=>{
   }
  }catch(err){$('backupMsg').textContent='Sicherung konnte nicht erstellt werden.';}
 };
-$('chooseBackup').onclick=()=>$('backupFile').click();
 $('backupFile').onchange=async()=>{
  const file=$('backupFile').files&&$('backupFile').files[0];if(!file)return;
  try{
