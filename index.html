@@ -19,6 +19,7 @@ select,input{border:1px solid var(--line);border-radius:9px;padding:10px;backgro
 .shift{font-size:11px;font-weight:850;border-radius:4px;padding:2px;white-space:normal;color:#101820;background:transparent}
 .shift.frueh{color:#713000}.shift.mittag{color:#005d60}.shift.nacht{color:#173d82}.shift.frei{color:#594400}.entrytag{font-size:10px;color:#76551c;background:#f8f0dc;border-radius:4px;padding:2px;overflow-wrap:anywhere}
 .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 9px}.wide{grid-column:1/-1}.entry{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:9px 0}.entry:last-child{border:0}.entry small{display:block;color:var(--muted);font-size:12px}.actions{display:flex;gap:5px;flex-shrink:0}.actions button{font-size:12px;padding:8px}.hidden{display:none!important}.hint{font-size:12px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.legend-item{display:flex;align-items:center;gap:6px;background:#f4f6f8;border:1px solid var(--line);border-radius:20px;padding:6px 9px;font-size:12px;font-weight:650}.swatch{width:12px;height:12px;border-radius:4px;display:inline-block;flex:none}.stats{display:flex;gap:10px;margin-top:10px}.stat{flex:1;border-radius:12px;padding:11px 12px;background:#f3f5f7}.stat strong{display:block;font-size:24px;line-height:1.2}.stat span{font-size:12px;font-weight:750}.stat.tu{background:#e2f6e8;color:#147a38}.stat.azv{background:#e2efff;color:#1262b2}
 @media(max-width:480px){main{padding:9px}.panel{padding:10px}.day{min-height:68px}.shift,.entrytag{font-size:9px}.brand{font-size:12px}.appicon{width:58px;height:58px}h1{font-size:22px}}
 </style></head>
 <body>
@@ -29,6 +30,15 @@ select,input{border:1px solid var(--line);border-radius:9px;padding:10px;backgro
  <label for="shiftSelect">Meine Schicht</label><select id="shiftSelect"><option>Schicht 1</option><option>Schicht 2</option><option>Schicht 3</option><option>Schicht 4</option><option>Schicht 5</option></select>
  <div class="grid" id="calendar"></div>
  <p class="hint">Tag antippen, um Einträge für diesen Tag anzusehen oder hinzuzufügen.</p>
+ <div class="legend" aria-label="Legende">
+  <span class="legend-item"><i class="swatch" style="background:#ffe0bd"></i>Frühschicht</span><span class="legend-item"><i class="swatch" style="background:#baf3ef"></i>Mittagschicht</span><span class="legend-item"><i class="swatch" style="background:#d7e8ff"></i>Nachtschicht</span><span class="legend-item"><i class="swatch" style="background:#fff0a0"></i>Frei</span>
+  <span class="legend-item">🔴 Feiertag</span><span class="legend-item">🌙 Ramadan</span><span class="legend-item">🎁 Zuckerfest</span><span class="legend-item">🐑 Opferfest</span>
+ </div>
+</section>
+<section class="panel">
+ <h3 style="margin:0 0 8px">Urlaub &amp; AZV</h3>
+ <div class="stats"><div class="stat tu"><strong id="tuCount">0</strong><span>TU · genommene Urlaubstage</span></div><div class="stat azv"><strong id="azvCount">0</strong><span>AZV · Tage im aktuellen Monat</span></div></div>
+ <p class="hint" style="margin-bottom:0">Gezählt werden Arbeitstage bis einschließlich heute. Urlaub über Kürzel „U“ oder Beschreibung „Urlaub“, AZV über Kürzel „AZ“ oder Beschreibung „AZV“.</p>
 </section>
 <section class="panel">
  <h3 style="margin:0 0 5px" id="formTitle">Eintrag hinzufügen</h3>
@@ -68,6 +78,10 @@ function holidayClass(key){let y=key.slice(0,4),year=Number(y),publicDays=public
  if(eid){let start=addDays(eid,-30),end=addDays(eid,-1);if(key>=start&&key<=end)return 'ramadan'}return ''}
 function holidaySymbol(cls){return cls==='ramadan'?'🌙':cls==='zuckerfest'?'🎁':(cls==='opferfest'||cls==='public-opferfest')?'🐑':''}
 function shiftClass(value){return {'Früh':'frueh','Mittag':'mittag','Nacht':'nacht','Frei':'frei'}[value]||''}
+function isVacation(e){return String(e.code||'').toUpperCase()==='U'||/urlaub/i.test(String(e.note||''))}
+function isAzv(e){return String(e.code||'').toUpperCase()==='AZ'||/azv/i.test(String(e.note||''))}
+function countTakenDays(test, start, end){let total=0;for(const e of store.entries){if(!test(e))continue;let a=e.from>start?e.from:start,b=e.to<end?e.to:end;if(b<a)continue;for(let d=date(a);iso(d)<=b;d.setDate(d.getDate()+1)){if(shiftFor(d)!=='Frei')total++}}return total}
+function renderStats(){let y=today.getFullYear(),todayKey=iso(today),monthStart=`${y}-${pad(today.getMonth()+1)}-01`;let yearStart=`${y}-01-01`;$('tuCount').textContent=countTakenDays(isVacation,yearStart,todayKey);$('azvCount').textContent=countTakenDays(isAzv,monthStart,todayKey)}
 function render(){
  $('monthTitle').textContent=shown.toLocaleDateString('de-DE',{month:'long',year:'numeric'});
  let cal=$('calendar');cal.innerHTML='';
@@ -80,7 +94,7 @@ function render(){
   if(items.length){let t=document.createElement('span');t.className='entrytag';t.textContent=items.length>1?`(${items.length})`:items[0].code;b.append(t)}
   b.onclick=()=>{$('from').value=key;$('to').value=key;let detail=items.map(e=>`${e.code}${e.note?' – '+e.note:''}`).join('\n');if(detail)alert(`${fmt(key)}\n${detail}`);else $('code').focus()};cal.append(b)
  }
- renderEntries()
+ renderEntries();renderStats()
 }
 function renderEntries(){let root=$('entries');root.innerHTML='';let list=[...store.entries].sort((a,b)=>a.from.localeCompare(b.from));
  if(!list.length){root.textContent='Noch keine Einträge gespeichert.';return}
@@ -95,5 +109,5 @@ $('cancel').onclick=()=>resetForm();
 $('prev').onclick=()=>{shown.setMonth(shown.getMonth()-1);render()};$('next').onclick=()=>{shown.setMonth(shown.getMonth()+1);render()};
 $('shiftSelect').value=store.shift||'Schicht 4';$('shiftSelect').onchange=()=>{store.shift=$('shiftSelect').value;saveData();render()};
 $('from').value=iso(today);$('to').value=iso(today);render();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js?v=8').catch(()=>{});
 </script></body></html>
